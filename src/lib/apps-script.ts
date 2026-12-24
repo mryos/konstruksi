@@ -1,4 +1,8 @@
-import { PLACEHOLDER_SCRIPT_URL } from "@/lib/constants";
+import {
+  DEFAULT_APPS_SCRIPT_URL,
+  DEFAULT_INTERNAL_PIN,
+  PLACEHOLDER_SCRIPT_URL,
+} from "@/lib/constants";
 import type {
   CreateWeekResponse,
   GetProjectsResponse,
@@ -12,12 +16,18 @@ import type {
 } from "@/types/project";
 
 export function getAppsScriptUrl(): string {
-  return (process.env.NEXT_PUBLIC_APPS_SCRIPT_URL ?? "").trim();
+  const fromEnv = (process.env.NEXT_PUBLIC_APPS_SCRIPT_URL ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  if (fromEnv && fromEnv !== PLACEHOLDER_SCRIPT_URL) {
+    return fromEnv;
+  }
+  return DEFAULT_APPS_SCRIPT_URL;
 }
 
 export function getInternalPin(): string {
   const configured = (process.env.NEXT_PUBLIC_INTERNAL_PIN ?? "").trim();
-  return configured || "8888";
+  return configured || DEFAULT_INTERNAL_PIN;
 }
 
 export function isAppsScriptConfigured(): boolean {

@@ -8,6 +8,11 @@ export const APP_SUBTITLE = "Pantau progres proyek & bukti foto lapangan langsun
 
 export const PLACEHOLDER_SCRIPT_URL = "MASUKKAN_URL_APPS_SCRIPT_ANDA";
 
+export const DEFAULT_APPS_SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbwPbycuZ3QUY1VryGRs9P0akU7KE1pKe-xrHmI9xsJK1yUuVbuH-ZziffEaUYeaLhsh/exec";
+
+export const DEFAULT_INTERNAL_PIN = "8888";
+
 export const INTERNAL_PIN_STORAGE_KEY = "konstruksi_internal_pin_unlocked_v1";
 
 export const IMAGE_MAX_DIMENSION = 1280;
