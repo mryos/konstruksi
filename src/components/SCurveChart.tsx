@@ -72,7 +72,7 @@ function SCurveTooltip({ active, payload }: CustomTooltipProps) {
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-neutral-500">Progress Berjalan</span>
+          <span className="text-neutral-500">Capaian</span>
           <span
             className={`tabular-nums font-semibold ${
               hasActual ? "text-red-600" : "text-neutral-400"
@@ -197,7 +197,7 @@ export function SCurveChart({
   const showingDetailed = hasBaseline && chartMode === "detailed";
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+    <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-neutral-900">
@@ -264,7 +264,7 @@ export function SCurveChart({
             activeReport={activeReport}
           />
         ) : (
-          <div className="h-[260px] w-full min-w-0 sm:h-[310px]">
+          <div className="h-[230px] w-full min-w-0 sm:h-[300px]">
             {!mounted ? (
               <div className="flex h-full w-full items-center justify-center rounded-xl bg-neutral-50 text-xs text-neutral-400">
                 Menyiapkan grafik...
@@ -328,7 +328,7 @@ export function SCurveChart({
                   <Line
                     type="monotone"
                     dataKey="nyata"
-                    name="Progress Berjalan (%)"
+                    name="Capaian (%)"
                     stroke="#dc2626"
                     strokeWidth={2.5}
                     connectNulls={false}
@@ -349,7 +349,7 @@ export function SCurveChart({
             <p className="text-xs font-medium text-neutral-500">
               Target Minggu Ini
             </p>
-            <p className="tabular-nums mt-1.5 text-3xl font-semibold tracking-tight text-neutral-900">
+            <p className="tabular-nums mt-1.5 text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
               {formatPercent(currentTarget)}
             </p>
             <p className="mt-1 text-xs text-neutral-400">{selectedWeekName}</p>
@@ -361,9 +361,9 @@ export function SCurveChart({
             }`}
           >
             <p className="text-xs font-medium text-neutral-500">
-              Progress Berjalan
+              Capaian
             </p>
-            <p className="tabular-nums mt-1.5 text-3xl font-semibold tracking-tight text-red-600">
+            <p className="tabular-nums mt-1.5 text-2xl font-semibold tracking-tight text-red-600 sm:text-3xl">
               {formatPercent(currentNyata)}
             </p>
             <p

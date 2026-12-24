@@ -98,7 +98,7 @@ export function CreateWeekModal({
               placeholder="Minggu 1"
               autoFocus
               disabled={isSubmitting}
-              className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm font-medium text-neutral-900 outline-none transition-colors focus:border-neutral-900 disabled:text-neutral-400"
+              className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-base font-medium text-neutral-900 outline-none transition-colors focus:border-neutral-900 disabled:text-neutral-400 sm:text-sm"
             />
             {validationError && (
               <p className="mt-1.5 text-xs text-rose-600">{validationError}</p>

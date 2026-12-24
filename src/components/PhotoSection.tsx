@@ -126,7 +126,7 @@ function CompareColumn({
         </span>
         {week && (
           <span className="tabular-nums text-[11px] font-medium text-neutral-600">
-            Nyata {formatPercent(week.report?.realisasi_persen ?? 0)}
+            Capaian {formatPercent(week.report?.realisasi_persen ?? 0)}
           </span>
         )}
       </div>
@@ -246,6 +246,7 @@ export function PhotoSection({
   } | null>(null);
 
   const [galleryMode, setGalleryMode] = useState<GalleryMode>(defaultGalleryMode);
+  const [onlyWithPhotos, setOnlyWithPhotos] = useState(false);
   const [beforeWeekId, setBeforeWeekId] = useState<string>("");
   const [afterWeekId, setAfterWeekId] = useState<string>("");
 
@@ -433,7 +434,7 @@ export function PhotoSection({
   };
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+    <section className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:gap-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-neutral-900">
@@ -532,9 +533,9 @@ export function PhotoSection({
                       type="button"
                       onClick={() => handleRemoveQueued(item.id)}
                       aria-label="Hapus foto"
-                      className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-neutral-700 shadow-xs hover:text-rose-600"
+                      className="absolute top-1.5 right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-neutral-700 shadow-xs hover:text-rose-600"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
@@ -550,7 +551,7 @@ export function PhotoSection({
           onChange={(e) => setDescription(e.target.value)}
           disabled={isUploading}
           placeholder="Keterangan Foto (Contoh: Cek cor pondasi depan)"
-          className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900 disabled:text-neutral-400"
+          className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-base text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900 disabled:text-neutral-400 sm:text-sm"
         />
 
         {uploadProgress && (
@@ -598,16 +599,16 @@ export function PhotoSection({
 
       {/* Gallery Header + Segmented Toggle */}
       <div className={`space-y-4 ${showUploadForm ? "border-t border-neutral-100 pt-5" : ""}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div
-            className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5"
+            className="grid w-full grid-cols-3 rounded-xl border border-neutral-200 bg-neutral-50 p-1 sm:inline-flex sm:w-auto"
             role="tablist"
             aria-label="Mode galeri foto"
           >
             {(
               [
                 { id: "current", label: "Minggu Ini" },
-                { id: "timeline", label: "Semua Minggu" },
+                { id: "timeline", label: "Semua" },
                 { id: "compare", label: "Bandingkan" },
               ] as const
             ).map((tab) => {
@@ -619,7 +620,7 @@ export function PhotoSection({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleChangeGalleryMode(tab.id)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                     active
                       ? "bg-white text-neutral-900 shadow-xs"
                       : "text-neutral-500 hover:text-neutral-800"
@@ -631,13 +632,29 @@ export function PhotoSection({
             })}
           </div>
 
-          {isLoadingAllWeekPhotos &&
-            (galleryMode === "timeline" || galleryMode === "compare") && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-400">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Memuat semua minggu...
-              </span>
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            {galleryMode === "timeline" && (
+              <button
+                type="button"
+                onClick={() => setOnlyWithPhotos((prev) => !prev)}
+                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  onlyWithPhotos
+                    ? "border-neutral-900 bg-neutral-900 text-white"
+                    : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50"
+                }`}
+              >
+                {onlyWithPhotos ? "Menampilkan: Ada Foto" : "Filter: Ada Foto"}
+              </button>
             )}
+
+            {isLoadingAllWeekPhotos &&
+              (galleryMode === "timeline" || galleryMode === "compare") && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-neutral-400">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Memuat...
+                </span>
+              )}
+          </div>
         </div>
 
         {/* Mode 1: Current Week */}
@@ -682,69 +699,97 @@ export function PhotoSection({
 
         {/* Mode 2: All Weeks Timeline */}
         {galleryMode === "timeline" && (
-          <div className="space-y-5">
-            {timelineGroups.map((group) => {
-              const target = group.week.report?.rencana_persen ?? 0;
-              const nyata = group.week.report?.realisasi_persen ?? 0;
-              const onTrack = nyata >= target;
+          <div className="space-y-3">
+            {timelineGroups
+              .filter((g) => !onlyWithPhotos || g.photos.length > 0)
+              .map((group) => {
+                const target = group.week.report?.rencana_persen ?? 0;
+                const capaian = group.week.report?.realisasi_persen ?? 0;
+                const onTrack = capaian >= target;
+                const isLoadingThis =
+                  isLoadingAllWeekPhotos &&
+                  photosByWeek[group.week.id] === undefined;
 
-              return (
-                <div key={group.week.id} className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-neutral-900" />
-                      <h3 className="text-xs font-semibold text-neutral-900">
-                        {group.week.name}
-                      </h3>
-                      {group.dateLabel && (
-                        <span className="text-[11px] text-neutral-400">
-                          {group.dateLabel}
-                        </span>
+                return (
+                  <div
+                    key={group.week.id}
+                    className="rounded-xl border border-neutral-200/80 bg-neutral-50/40 p-3 sm:p-3.5"
+                  >
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            group.photos.length > 0
+                              ? "bg-neutral-900"
+                              : "bg-neutral-300"
+                          }`}
+                        />
+                        <h3 className="text-xs font-bold text-neutral-900">
+                          {group.week.name}
+                        </h3>
+                        {group.dateLabel && (
+                          <span className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-medium text-neutral-500 ring-1 ring-neutral-200/70">
+                            {group.dateLabel}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`tabular-nums inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                          onTrack
+                            ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-700"
+                            : "border-orange-200/80 bg-orange-50/70 text-orange-700"
+                        }`}
+                      >
+                        Target {formatPercent(target)} · Capaian{" "}
+                        {formatPercent(capaian)}
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5">
+                      {group.photos.length === 0 ? (
+                        isLoadingThis ? (
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            <div className="aspect-4/3 animate-pulse rounded-lg bg-neutral-200/60" />
+                            <div className="aspect-4/3 animate-pulse rounded-lg bg-neutral-200/60" />
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 rounded-lg border border-dashed border-neutral-200 bg-white px-3 py-2 text-[11px] text-neutral-400">
+                            <ImageIcon className="h-3.5 w-3.5 shrink-0 text-neutral-300" />
+                            <span>Belum ada foto pada minggu ini.</span>
+                          </div>
+                        )
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                          {group.photos.map((photo, idx) => (
+                            <GalleryCard
+                              key={photo.id || `${group.week.id}-${idx}`}
+                              photo={photo}
+                              weekName={group.week.name}
+                              dateLabel={group.dateLabel}
+                              onClick={() =>
+                                openLightbox(
+                                  timelineFlatLightbox,
+                                  group.startOffset + idx
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
                       )}
                     </div>
-                    <span
-                      className={`tabular-nums text-[11px] font-medium ${
-                        onTrack ? "text-emerald-600" : "text-orange-600"
-                      }`}
-                    >
-                      Target {formatPercent(target)} · Nyata{" "}
-                      {formatPercent(nyata)}
-                    </span>
                   </div>
+                );
+              })}
 
-                  {group.photos.length === 0 ? (
-                    isLoadingAllWeekPhotos &&
-                    photosByWeek[group.week.id] === undefined ? (
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="aspect-4/3 animate-pulse rounded-lg bg-neutral-100" />
-                        <div className="aspect-4/3 animate-pulse rounded-lg bg-neutral-100" />
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-neutral-400">
-                        Belum ada foto pada minggu ini.
-                      </p>
-                    )
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      {group.photos.map((photo, idx) => (
-                        <GalleryCard
-                          key={photo.id || `${group.week.id}-${idx}`}
-                          photo={photo}
-                          weekName={group.week.name}
-                          dateLabel={group.dateLabel}
-                          onClick={() =>
-                            openLightbox(
-                              timelineFlatLightbox,
-                              group.startOffset + idx
-                            )
-                          }
-                        />
-                      ))}
-                    </div>
-                  )}
+            {onlyWithPhotos &&
+              timelineGroups.every((g) => g.photos.length === 0) && (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-200 py-8 text-center">
+                  <ImageIcon className="h-6 w-6 text-neutral-300" />
+                  <p className="mt-2 text-xs text-neutral-400">
+                    Belum ada minggu yang memiliki foto.
+                  </p>
                 </div>
-              );
-            })}
+              )}
           </div>
         )}
 

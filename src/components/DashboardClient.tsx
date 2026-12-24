@@ -12,8 +12,11 @@ import {
   AlertCircle,
   CalendarDays,
   ChevronDown,
+  ClipboardEdit,
   ExternalLink,
   FolderOpen,
+  LayoutDashboard,
+  LineChart,
   Loader2,
   Menu,
   Plus,
@@ -600,97 +603,120 @@ function UnlockedDashboard() {
       {/* Right Content Area */}
       <div className="flex min-w-0 flex-1 flex-col bg-neutral-50/40">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-2.5 border-b border-neutral-200 bg-white px-4 py-2.5 print:hidden sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Buka menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50 lg:hidden"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight text-neutral-900 sm:text-lg">
-                {viewMode === "overview"
-                  ? "Semua Proyek"
-                  : selectedProject?.name ?? "Proyek"}
-              </h1>
-              <p className="truncate text-xs text-neutral-400">
-                {viewMode === "overview"
-                  ? "Pilih proyek untuk melihat laporan, foto, dan Kurva-S"
-                  : selectedWeek ? (
-                      <>
-                        <strong className="font-bold text-neutral-900">
-                          {selectedWeek.name}
-                        </strong>
-                        {currentDateLabel ? ` · ${currentDateLabel}` : ""} ·{" "}
-                        {photos.length} foto
-                      </>
-                    ) : (
-                      "Belum ada laporan minggu"
-                    )}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {configured && viewMode === "project" && selectedProjectId && (
-              <>
-                <div className="relative w-[132px] sm:w-[144px]">
-                  <CalendarDays className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
-                  <select
-                    value={selectedWeekId}
-                    onChange={(e) => handleSelectWeek(e.target.value)}
-                    disabled={isLoadingWeeks || weeks.length === 0}
-                    aria-label="Pilih minggu"
-                    className="rodamas-select h-9 w-full cursor-pointer truncate whitespace-nowrap rounded-lg border border-neutral-200 bg-white pr-7 pl-8 text-xs font-medium text-neutral-900 outline-none transition-colors hover:border-neutral-300 focus:border-neutral-900 disabled:cursor-not-allowed disabled:text-neutral-400"
-                  >
-                    {weeks.length === 0 ? (
-                      <option value="">
-                        {isLoadingWeeks ? "Memuat..." : "Kosong"}
-                      </option>
-                    ) : (
-                      weeks.map((week) => (
-                        <option key={week.id} value={week.id}>
-                          {week.name}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
-                </div>
-
+        <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white/95 backdrop-blur-xs print:hidden">
+          <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-2.5 sm:min-h-16 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center justify-between gap-3 sm:flex-1 sm:justify-start">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => handleOpenCreateWeek()}
-                  disabled={isLoadingWeeks}
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-neutral-900 px-3 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-neutral-800 disabled:opacity-40"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Buka menu"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50 active:scale-95 lg:hidden"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Minggu Baru</span>
+                  <Menu className="h-4 w-4" />
                 </button>
-              </>
-            )}
 
-            <button
-              type="button"
-              onClick={() => void refreshAll()}
-              disabled={isRefreshing || !configured}
-              title="Muat ulang data"
-              aria-label="Muat ulang data"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-300 hover:text-neutral-900 disabled:opacity-40"
-            >
-              <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-              />
-            </button>
+                <div className="min-w-0">
+                  <h1 className="truncate text-base font-semibold tracking-tight text-neutral-900 sm:text-lg">
+                    {viewMode === "overview"
+                      ? "Semua Proyek"
+                      : selectedProject?.name ?? "Proyek"}
+                  </h1>
+                  <p className="truncate text-[11px] text-neutral-400 sm:text-xs">
+                    {viewMode === "overview"
+                      ? "Pilih proyek untuk melihat capaian, foto, dan Kurva-S"
+                      : selectedWeek ? (
+                          <>
+                            <strong className="font-bold text-neutral-900">
+                              {selectedWeek.name}
+                            </strong>
+                            {currentDateLabel ? ` · ${currentDateLabel}` : ""} ·{" "}
+                            {photos.length} foto
+                          </>
+                        ) : (
+                          "Belum ada laporan minggu"
+                        )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Mobile Refresh button stays top-right */}
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                disabled={isRefreshing || !configured}
+                title="Muat ulang data"
+                aria-label="Muat ulang data"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-300 hover:text-neutral-900 disabled:opacity-40 sm:hidden"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {configured && viewMode === "project" && selectedProjectId && (
+                <>
+                  <div className="relative min-w-0 flex-1 sm:w-[148px] sm:flex-none">
+                    <CalendarDays className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                    <select
+                      value={selectedWeekId}
+                      onChange={(e) => handleSelectWeek(e.target.value)}
+                      disabled={isLoadingWeeks || weeks.length === 0}
+                      aria-label="Pilih minggu"
+                      className="rodamas-select h-10 w-full cursor-pointer truncate whitespace-nowrap rounded-xl border border-neutral-200 bg-neutral-50/60 pr-8 pl-8.5 text-sm font-medium text-neutral-900 outline-none transition-colors hover:border-neutral-300 focus:border-neutral-900 focus:bg-white disabled:cursor-not-allowed disabled:text-neutral-400 sm:h-9 sm:rounded-lg sm:bg-white sm:text-xs"
+                    >
+                      {weeks.length === 0 ? (
+                        <option value="">
+                          {isLoadingWeeks ? "Memuat..." : "Kosong"}
+                        </option>
+                      ) : (
+                        weeks.map((week) => (
+                          <option key={week.id} value={week.id}>
+                            {week.name}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCreateWeek()}
+                    disabled={isLoadingWeeks}
+                    className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl bg-neutral-900 px-3.5 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-neutral-800 active:scale-[0.98] disabled:opacity-40 sm:h-9 sm:rounded-lg sm:px-3"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Minggu Baru</span>
+                  </button>
+                </>
+              )}
+
+              {/* Desktop Refresh button */}
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                disabled={isRefreshing || !configured}
+                title="Muat ulang data"
+                aria-label="Muat ulang data"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-300 hover:text-neutral-900 disabled:opacity-40 sm:inline-flex"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+              </button>
+            </div>
           </div>
         </header>
 
         {/* Main Workspace */}
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          className={`mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-3.5 py-4 sm:gap-5 sm:px-6 sm:py-6 lg:px-8 ${
+            viewMode === "project" && selectedWeek ? "pb-24 sm:pb-6" : ""
+          }`}
+        >
           {!configured && (
             <div className="rounded-2xl border border-neutral-200 bg-white p-5">
               <h2 className="text-sm font-semibold text-neutral-900">
@@ -821,8 +847,8 @@ function UnlockedDashboard() {
             selectedProject &&
             selectedWeek && (
               <>
-                {/* Sub-tabs: Ringkasan | Input & Upload | Kurva-S & Jadwal */}
-                <div className="print-hide flex items-center gap-1 border-b border-neutral-200">
+                {/* Sub-tabs (Desktop & Tablet): Ringkasan | Input & Upload | Kurva-S & Jadwal */}
+                <div className="print-hide hidden items-center gap-1 border-b border-neutral-200 sm:flex">
                   {(
                     [
                       { id: "summary", label: "Ringkasan" },
@@ -954,6 +980,55 @@ function UnlockedDashboard() {
             )}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (Project View) */}
+      {!isLoadingProjects &&
+        !isLoadingWeeks &&
+        viewMode === "project" &&
+        selectedProject &&
+        selectedWeek && (
+          <nav
+            aria-label="Navigasi proyek"
+            className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur-md print:hidden sm:hidden"
+          >
+            <div className="grid grid-cols-3 px-2 py-1.5">
+              {(
+                [
+                  { id: "summary", label: "Ringkasan", icon: LayoutDashboard },
+                  { id: "input", label: "Input & Foto", icon: ClipboardEdit },
+                  { id: "schedule", label: "Kurva-S", icon: LineChart },
+                ] as const
+              ).map((tab) => {
+                const active = projectTab === tab.id;
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setProjectTab(tab.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors ${
+                      active
+                        ? "text-neutral-900"
+                        : "text-neutral-400 active:bg-neutral-100"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                        active ? "bg-neutral-900 text-white" : ""
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
 
       {createModalOpen && selectedProject && (
         <CreateWeekModal

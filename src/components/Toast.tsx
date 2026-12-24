@@ -52,7 +52,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
 
   return (
     <div
-      className="fixed right-4 bottom-4 left-4 z-50 flex justify-center sm:left-auto sm:justify-end"
+      className="fixed right-4 bottom-20 left-4 z-50 flex justify-center sm:left-auto sm:justify-end lg:bottom-5"
       role="status"
       aria-live="polite"
     >

@@ -56,12 +56,12 @@ export function ProjectCardsGrid({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
         {projects.map((project) => {
           const weeks = weeksByProject[project.id] ?? [];
           const latestWeek = weeks.length > 0 ? weeks[weeks.length - 1] : null;
 
-          // Kumpulkan seluruh foto proyek dari minggu terbaru ke minggu terlama
+          // Kumpulkan seluruh foto proyek dari minggu terbaru ke terlama
           // agar cover card selalu menampilkan foto terbaru yang benar-benar ada
           const allProjectPhotos: PhotoWithWeek[] = [];
           for (let i = weeks.length - 1; i >= 0; i -= 1) {
@@ -82,10 +82,10 @@ export function ProjectCardsGrid({
           const totalPhotos = allProjectPhotos.length;
 
           const target = latestWeek?.report?.rencana_persen ?? 0;
-          const nyata = latestWeek?.report?.realisasi_persen ?? 0;
-          const deviasi = formatDeviation(nyata, target);
+          const capaian = latestWeek?.report?.realisasi_persen ?? 0;
+          const deviasi = formatDeviation(capaian, target);
           const hasData = Boolean(latestWeek);
-          const onTrack = nyata >= target;
+          const onTrack = capaian >= target;
           const catatan = latestWeek?.report?.catatan ?? "";
           const updatedAt = latestWeek?.report?.updated_at ?? "";
           const dateLabel = formatDateID(updatedAt);
@@ -99,7 +99,7 @@ export function ProjectCardsGrid({
           return (
             <article
               key={project.id}
-              className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-colors hover:border-neutral-300"
+              className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-neutral-300"
             >
               {/* Cover Image (16:10) */}
               <div className="relative aspect-16/10 w-full overflow-hidden border-b border-neutral-100 bg-neutral-50">
@@ -128,38 +128,34 @@ export function ProjectCardsGrid({
                 )}
 
                 {coverItem && coverBadge && (
-                  <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
-                    Foto terbaru · {coverBadge}
+                  <span className="pointer-events-none absolute top-3 left-3 max-w-[80%] truncate rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                    {coverBadge}
                   </span>
                 )}
 
                 {totalPhotos > 0 && (
                   <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                     <Camera className="h-3 w-3" />
-                    {totalPhotos} foto
+                    {totalPhotos}
                   </span>
                 )}
               </div>
 
               {/* Card Body */}
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-semibold tracking-tight text-neutral-900">
+              <div className="flex flex-1 flex-col p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="truncate text-lg font-semibold tracking-tight text-neutral-900">
                       {project.name}
                     </h2>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
-                      <CalendarDays className="h-3.5 w-3.5 text-neutral-400" />
+                      <CalendarDays className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                       {latestWeek ? (
                         <span>
                           <strong className="font-bold text-neutral-900">
                             {latestWeek.name}
                           </strong>
                           {dateLabel ? ` · ${dateLabel}` : ""}
-                          <span className="text-neutral-400">
-                            {" "}
-                            · {weeks.length} minggu
-                          </span>
                         </span>
                       ) : (
                         <span className="text-neutral-400">Belum ada minggu</span>
@@ -169,10 +165,10 @@ export function ProjectCardsGrid({
 
                   {hasData ? (
                     <span
-                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                         onTrack
-                          ? "border-emerald-200 text-emerald-700"
-                          : "border-orange-200 text-orange-700"
+                          ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
+                          : "border-orange-200 bg-orange-50/70 text-orange-700"
                       }`}
                     >
                       {onTrack
@@ -188,18 +184,22 @@ export function ProjectCardsGrid({
                   )}
                 </div>
 
-                {/* Metrics */}
-                <div className="mt-5 grid grid-cols-2 gap-4">
+                {/* Metrics Strip */}
+                <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-neutral-100 bg-neutral-50/70 p-3">
                   <div>
-                    <p className="text-xs text-neutral-400">Target</p>
-                    <p className="tabular-nums mt-0.5 text-2xl font-semibold text-neutral-900">
+                    <p className="text-[11px] font-medium text-neutral-500">
+                      Target
+                    </p>
+                    <p className="tabular-nums mt-0.5 text-xl font-bold text-neutral-900 sm:text-2xl">
                       {formatPercent(target)}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-xs text-neutral-400">Progres Nyata</p>
+                  <div className="border-l border-neutral-200/80 pl-3">
+                    <p className="text-[11px] font-medium text-neutral-500">
+                      Capaian
+                    </p>
                     <p
-                      className={`tabular-nums mt-0.5 text-2xl font-semibold ${
+                      className={`tabular-nums mt-0.5 text-xl font-bold sm:text-2xl ${
                         !hasData
                           ? "text-neutral-900"
                           : onTrack
@@ -207,13 +207,13 @@ export function ProjectCardsGrid({
                             : "text-orange-600"
                       }`}
                     >
-                      {formatPercent(nyata)}
+                      {formatPercent(capaian)}
                     </p>
                   </div>
                 </div>
 
-                {/* Slim Progress Bar */}
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                {/* Progress Bar with Target Marker */}
+                <div className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       !hasData
@@ -223,9 +223,16 @@ export function ProjectCardsGrid({
                           : "bg-orange-500"
                     }`}
                     style={{
-                      width: `${Math.min(100, Math.max(0, nyata))}%`,
+                      width: `${Math.min(100, Math.max(0, capaian))}%`,
                     }}
                   />
+                  {hasData && target > 0 && (
+                    <div
+                      title={`Target ${formatPercent(target)}`}
+                      style={{ left: `${Math.min(100, Math.max(0, target))}%` }}
+                      className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-neutral-900/80"
+                    />
+                  )}
                 </div>
 
                 {/* Extra latest thumbnails (from any week) */}
@@ -238,7 +245,7 @@ export function ProjectCardsGrid({
                         onClick={() =>
                           openGallery(project.name, allProjectPhotos, idx + 1)
                         }
-                        className="group overflow-hidden rounded-lg border border-neutral-200 bg-white text-left hover:border-neutral-400 focus:outline-none"
+                        className="group overflow-hidden rounded-lg border border-neutral-200 bg-white text-left hover:border-neutral-400 focus:outline-none active:scale-[0.98]"
                       >
                         <div className="aspect-4/3 overflow-hidden bg-neutral-50">
                           <DriveImage
@@ -249,9 +256,7 @@ export function ProjectCardsGrid({
                           />
                         </div>
                         <p className="truncate px-1.5 py-1 text-[10px] font-medium text-neutral-600">
-                          {item.dateLabel
-                            ? `${item.weekName} · ${item.dateLabel}`
-                            : item.weekName}
+                          {item.weekName}
                         </p>
                       </button>
                     ))}
@@ -259,30 +264,17 @@ export function ProjectCardsGrid({
                 )}
 
                 {catatan && (
-                  <p className="mt-4 line-clamp-2 text-xs leading-relaxed text-neutral-500">
+                  <p className="mt-3.5 line-clamp-2 text-xs leading-relaxed text-neutral-500">
                     {catatan}
                   </p>
                 )}
 
                 {/* Card Footer CTA */}
-                <div className="mt-auto pt-5">
-                  <div className="mb-3 border-t border-neutral-100 pt-3 text-[11px] text-neutral-400">
-                    {latestWeek && dateLabel ? (
-                      <>
-                        Minggu berjalan:{" "}
-                        <strong className="font-semibold text-neutral-700">
-                          {latestWeek.name}
-                        </strong>{" "}
-                        · {dateLabel}
-                      </>
-                    ) : (
-                      "Belum ada tanggal laporan"
-                    )}
-                  </div>
+                <div className="mt-auto pt-4">
                   <button
                     type="button"
                     onClick={() => onOpenProject(project.id, latestWeek?.id)}
-                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-800 active:scale-[0.99]"
                   >
                     <span>
                       {hasData ? `Buka ${project.name}` : `Mulai ${project.name}`}

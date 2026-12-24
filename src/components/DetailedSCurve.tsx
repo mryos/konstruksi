@@ -139,7 +139,7 @@ export function DetailedSCurve({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-5 bg-red-600" />
-            Progress Berjalan (%)
+            Capaian (%)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-4 border border-neutral-300 bg-[#ffff00]" />
@@ -543,7 +543,7 @@ export function DetailedSCurve({
               style={{ width: 92 }}
               className="flex shrink-0 items-center justify-center border-r border-neutral-800 px-1 py-1 font-bold text-red-600"
             >
-              REALISASI
+              CAPAIAN
             </div>
             <div
               style={{ width: LEFT_COLS_WIDTH - 92 }}
@@ -591,7 +591,7 @@ export function DetailedSCurve({
               style={{ width: COL_SCALE }}
               className="flex shrink-0 items-center justify-center text-[8.5px] font-medium text-red-600"
             >
-              Real.
+              Cap.
             </div>
           </div>
 
@@ -636,7 +636,7 @@ export function DetailedSCurve({
       </div>
 
       <p className="text-[11px] text-neutral-400">
-        Pada layar kecil/HP, geser tabel ke samping untuk melihat seluruh Minggu 1–14.
+        Pada HP/layar kecil, geser tabel ke kanan ↔ untuk melihat seluruh Minggu 1–14.
       </p>
     </div>
   );
