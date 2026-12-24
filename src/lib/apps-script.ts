@@ -143,6 +143,25 @@ function buildGetUrl(params: Record<string, string>): string {
   return `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}${query}`;
 }
 
+const PROJECT_DISPLAY_ORDER = ["rodamas", "pendopo"];
+
+function getProjectSortRank(name: string): number {
+  const normalized = name.trim().toLowerCase().replace(/\s+/g, "");
+  const index = PROJECT_DISPLAY_ORDER.findIndex((key) =>
+    normalized.includes(key)
+  );
+  return index === -1 ? PROJECT_DISPLAY_ORDER.length : index;
+}
+
+export function sortProjects(projects: ProjectItem[]): ProjectItem[] {
+  return [...projects].sort((a, b) => {
+    const rankA = getProjectSortRank(a.name);
+    const rankB = getProjectSortRank(b.name);
+    if (rankA !== rankB) return rankA - rankB;
+    return a.name.localeCompare(b.name, "id", { numeric: true });
+  });
+}
+
 export async function fetchProjects(): Promise<ProjectItem[]> {
   const url = buildGetUrl({ action: "getProjects" });
   const res = await fetch(url, {
@@ -154,13 +173,14 @@ export async function fetchProjects(): Promise<ProjectItem[]> {
   const data = await parseJsonResponse<GetProjectsResponse>(res);
   const rawList = Array.isArray(data.projects) ? data.projects : [];
 
-  const projects = rawList
-    .filter((p): p is ProjectItem => Boolean(p && p.id && p.name))
-    .map((p) => ({
-      id: String(p.id),
-      name: String(p.name),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true }));
+  const projects = sortProjects(
+    rawList
+      .filter((p): p is ProjectItem => Boolean(p && p.id && p.name))
+      .map((p) => ({
+        id: String(p.id),
+        name: String(p.name),
+      }))
+  );
 
   // Jika folder induk Drive masih membungkus proyek di dalam satu subfolder "Konstruksi",
   // ambil isi subfolder tersebut agar tab langsung menampilkan Rodamas, Pendopo, dll.
@@ -179,10 +199,11 @@ export async function fetchProjects(): Promise<ProjectItem[]> {
     });
     const innerData = await parseJsonResponse<GetWeeksResponse>(innerRes);
     const innerList = Array.isArray(innerData.weeks) ? innerData.weeks : [];
-    const unwrapped = innerList
-      .filter((w) => Boolean(w && w.id && w.name))
-      .map((w) => ({ id: String(w.id), name: String(w.name) }))
-      .sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true }));
+    const unwrapped = sortProjects(
+      innerList
+        .filter((w) => Boolean(w && w.id && w.name))
+        .map((w) => ({ id: String(w.id), name: String(w.name) }))
+    );
 
     if (unwrapped.length > 0) {
       return unwrapped;
