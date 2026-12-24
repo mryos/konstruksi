@@ -713,7 +713,11 @@ function UnlockedDashboard() {
 
         {/* Main Workspace */}
         <main
-          className={`mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-3.5 py-4 sm:gap-5 sm:px-6 sm:py-6 lg:px-8 ${
+          className={`mx-auto flex w-full flex-1 flex-col gap-4 px-3.5 py-4 sm:gap-5 sm:px-6 sm:py-6 lg:px-8 ${
+            viewMode === "project" && projectTab === "schedule"
+              ? "max-w-[1440px]"
+              : "max-w-6xl"
+          } ${
             viewMode === "project" && selectedWeek ? "pb-24 sm:pb-6" : ""
           }`}
         >
