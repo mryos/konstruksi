@@ -15,10 +15,7 @@ import {
 import { Printer } from "lucide-react";
 import { extractWeekNumber } from "@/lib/apps-script";
 import { formatDateID, formatDeviation, formatPercent } from "@/lib/format";
-import {
-  RODAMAS_BASELINE_SCHEDULE,
-  isRodamasProject,
-} from "@/lib/rodamas-schedule";
+import { getProjectScheduleConfig } from "@/lib/project-schedules";
 import { DetailedSCurve } from "@/components/DetailedSCurve";
 import type { WeekSummary, WeeklyReport } from "@/types/project";
 
@@ -121,7 +118,8 @@ export function SCurveChart({
     () => false
   );
 
-  const hasBaseline = isRodamasProject(projectName);
+  const scheduleConfig = getProjectScheduleConfig(projectName);
+  const hasBaseline = Boolean(scheduleConfig);
   const [chartMode, setChartMode] = useState<"detailed" | "simple">(
     defaultMode ?? (hasBaseline ? "detailed" : "simple")
   );
@@ -143,7 +141,7 @@ export function SCurveChart({
       };
     });
 
-    if (!hasBaseline) {
+    if (!scheduleConfig) {
       return recordedPoints;
     }
 
@@ -155,7 +153,8 @@ export function SCurveChart({
       }
     }
 
-    const merged: ChartPoint[] = RODAMAS_BASELINE_SCHEDULE.map((base) => {
+    const maxBaseWeek = scheduleConfig.baseline.length;
+    const merged: ChartPoint[] = scheduleConfig.baseline.map((base) => {
       const actual = byWeekNum.get(base.weekNumber);
       if (actual) {
         return {
@@ -177,13 +176,13 @@ export function SCurveChart({
 
     for (const pt of recordedPoints) {
       const num = extractWeekNumber(pt.minggu);
-      if (num > 14 && num !== Number.MAX_SAFE_INTEGER) {
+      if (num > maxBaseWeek && num !== Number.MAX_SAFE_INTEGER) {
         merged.push(pt);
       }
     }
 
     return merged;
-  }, [weeks, selectedWeekId, activeReport, hasBaseline]);
+  }, [weeks, selectedWeekId, activeReport, scheduleConfig]);
 
   const currentTarget = activeReport?.rencana_persen ?? 0;
   const currentNyata = activeReport?.realisasi_persen ?? 0;
@@ -194,7 +193,7 @@ export function SCurveChart({
     ? toShortWeekLabel(selectedWeekName)
     : selectedWeekName;
 
-  const showingDetailed = hasBaseline && chartMode === "detailed";
+  const showingDetailed = Boolean(scheduleConfig && chartMode === "detailed");
 
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6">
@@ -210,12 +209,14 @@ export function SCurveChart({
             {formatDateID(activeReport?.updated_at ?? "")
               ? ` · ${formatDateID(activeReport?.updated_at ?? "")}`
               : ""}
-            {hasBaseline ? " · Time Schedule 14 minggu" : ""}
+            {scheduleConfig
+              ? ` · Time Schedule ${scheduleConfig.baseline.length} minggu`
+              : ""}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {hasBaseline && !compact && (
+          {scheduleConfig && !compact && (
             <div className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5">
               <button
                 type="button"
@@ -257,8 +258,9 @@ export function SCurveChart({
 
       {/* Chart Body */}
       <div className="mt-4">
-        {showingDetailed ? (
+        {showingDetailed && scheduleConfig ? (
           <DetailedSCurve
+            config={scheduleConfig}
             weeks={weeks}
             selectedWeekId={selectedWeekId}
             activeReport={activeReport}
@@ -342,7 +344,7 @@ export function SCurveChart({
         )}
       </div>
 
-      {/* 2 Minimal Status Cards Below Chart (hidden when compact summary already shows hero) */}
+      {/* 2 Minimal Status Cards Below Chart */}
       {!compact && (
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-neutral-100 pt-5">
           <div className="rounded-xl border border-neutral-200 bg-white p-4">
@@ -360,9 +362,7 @@ export function SCurveChart({
               isOnTrack ? "border-emerald-200" : "border-red-200"
             }`}
           >
-            <p className="text-xs font-medium text-neutral-500">
-              Capaian
-            </p>
+            <p className="text-xs font-medium text-neutral-500">Capaian</p>
             <p className="tabular-nums mt-1.5 text-2xl font-semibold tracking-tight text-red-600 sm:text-3xl">
               {formatPercent(currentNyata)}
             </p>

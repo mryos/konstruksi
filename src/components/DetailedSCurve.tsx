@@ -2,15 +2,11 @@
 
 import { useMemo } from "react";
 import { extractWeekNumber } from "@/lib/apps-script";
-import {
-  RODAMAS_BASELINE_SCHEDULE,
-  RODAMAS_MONTH_GROUPS,
-  RODAMAS_TOTAL_COST,
-  RODAMAS_WORK_ITEMS,
-} from "@/lib/rodamas-schedule";
+import type { ProjectScheduleConfig } from "@/lib/project-schedules";
 import type { WeekSummary, WeeklyReport } from "@/types/project";
 
 interface DetailedSCurveProps {
+  config: ProjectScheduleConfig;
   weeks: WeekSummary[];
   selectedWeekId: string;
   activeReport: WeeklyReport | null;
@@ -28,26 +24,27 @@ function fmtCost(value: number | null): string {
   return fmtId(value, 2);
 }
 
-const WEEK_COUNT = RODAMAS_BASELINE_SCHEDULE.length; // 14
-
-// Compact column widths so all 14 weeks + Ket/% scale fit cleanly on standard desktop screens
 const COL_NO = 24;
 const COL_NAME = 178;
-const COL_COST = 92;
+const COL_COST = 96;
 const COL_WEIGHT = 44;
-const LEFT_COLS_WIDTH = COL_NO + COL_NAME + COL_COST + COL_WEIGHT; // 338px
-const COL_WEEK = 46;
-const WEEKS_AREA_WIDTH = COL_WEEK * WEEK_COUNT; // 644px
+const LEFT_COLS_WIDTH = COL_NO + COL_NAME + COL_COST + COL_WEIGHT; // 342px
 const COL_SCALE = 42;
-const TOTAL_TABLE_WIDTH = LEFT_COLS_WIDTH + WEEKS_AREA_WIDTH + COL_SCALE; // 1024px
-const ROW_HEIGHT = 28;
-const MATRIX_HEIGHT = ROW_HEIGHT * RODAMAS_WORK_ITEMS.length; // 280px
 
 export function DetailedSCurve({
+  config,
   weeks,
   selectedWeekId,
   activeReport,
 }: DetailedSCurveProps) {
+  const weekCount = config.baseline.length;
+  const colWeek = weekCount <= 12 ? 54 : 46;
+  const weeksAreaWidth = colWeek * weekCount;
+  const totalTableWidth = LEFT_COLS_WIDTH + weeksAreaWidth + COL_SCALE;
+  const rowHeight = config.workItems.length <= 5 ? 46 : 28;
+  const matrixHeight = rowHeight * config.workItems.length;
+  const viewBoxWidth = weekCount * 100;
+
   const weekStats = useMemo(() => {
     const byNum = new Map<
       number,
@@ -67,7 +64,7 @@ export function DetailedSCurve({
 
     const rows = [];
     let prevActual = 0;
-    for (const base of RODAMAS_BASELINE_SCHEDULE) {
+    for (const base of config.baseline) {
       const rec = byNum.get(base.weekNumber);
       const cumTarget = rec ? rec.target : base.targetPercent;
       const cumActual = rec && rec.hasActual ? rec.actual : null;
@@ -89,7 +86,7 @@ export function DetailedSCurve({
       });
     }
     return rows;
-  }, [weeks, selectedWeekId, activeReport]);
+  }, [config.baseline, weeks, selectedWeekId, activeReport]);
 
   const planPoints = useMemo(() => {
     const pts: Array<{ x: number; y: number; value: number; week: number }> = [
@@ -98,14 +95,14 @@ export function DetailedSCurve({
     for (const s of weekStats) {
       const clamped = Math.min(100, Math.max(0, s.cumTarget));
       pts.push({
-        x: (s.weekNumber / WEEK_COUNT) * 1400,
+        x: (s.weekNumber / weekCount) * viewBoxWidth,
         y: 100 - clamped,
         value: s.cumTarget,
         week: s.weekNumber,
       });
     }
     return pts;
-  }, [weekStats]);
+  }, [weekStats, weekCount, viewBoxWidth]);
 
   const actualPoints = useMemo(() => {
     const pts: Array<{ x: number; y: number; value: number; week: number }> = [];
@@ -116,14 +113,14 @@ export function DetailedSCurve({
       if (s.cumActual === null) continue;
       const clamped = Math.min(100, Math.max(0, s.cumActual));
       pts.push({
-        x: (s.weekNumber / WEEK_COUNT) * 1400,
+        x: (s.weekNumber / weekCount) * viewBoxWidth,
         y: 100 - clamped,
         value: s.cumActual,
         week: s.weekNumber,
       });
     }
     return pts;
-  }, [weekStats]);
+  }, [weekStats, weekCount, viewBoxWidth]);
 
   const planPolyline = planPoints.map((p) => `${p.x},${p.y}`).join(" ");
   const actualPolyline = actualPoints.map((p) => `${p.x},${p.y}`).join(" ");
@@ -147,14 +144,14 @@ export function DetailedSCurve({
           </span>
         </div>
         <span className="text-[10px] text-neutral-400">
-          Nilai Kontrak: Rp {fmtId(RODAMAS_TOTAL_COST)}
+          Nilai Kontrak: Rp {fmtId(config.totalCost)}
         </span>
       </div>
 
       {/* Time Schedule + Kurva-S Matrix */}
       <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-white">
         <div
-          style={{ width: `${TOTAL_TABLE_WIDTH}px` }}
+          style={{ width: `${totalTableWidth}px` }}
           className="text-[10px] text-neutral-900"
         >
           {/* Header Rows */}
@@ -188,19 +185,19 @@ export function DetailedSCurve({
             </div>
 
             {/* Right: Waktu Pelaksanaan */}
-            <div style={{ width: WEEKS_AREA_WIDTH }} className="shrink-0 border-r border-neutral-800">
+            <div style={{ width: weeksAreaWidth }} className="shrink-0 border-r border-neutral-800">
               <div className="border-b border-neutral-800 py-0.5 text-center text-[10px] tracking-wide">
-                WAKTU PELAKSANAAN · 14 MINGGU
+                WAKTU PELAKSANAAN · {weekCount} MINGGU
               </div>
 
               {/* Month Groups */}
               <div className="flex border-b border-neutral-800 text-[9px]">
-                {RODAMAS_MONTH_GROUPS.map((m, idx) => (
+                {config.monthGroups.map((m, idx) => (
                   <div
                     key={m.label}
-                    style={{ width: m.colSpan * COL_WEEK }}
+                    style={{ width: m.colSpan * colWeek }}
                     className={`shrink-0 py-0.5 text-center ${
-                      idx < RODAMAS_MONTH_GROUPS.length - 1
+                      idx < config.monthGroups.length - 1
                         ? "border-r border-neutral-800"
                         : ""
                     }`}
@@ -215,40 +212,40 @@ export function DetailedSCurve({
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-300 font-extrabold" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-800" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-800" : ""}`}
                   >
                     {w.weekNumber}
                   </div>
                 ))}
               </div>
 
-              {/* Start Dates */}
+              {/* Start Dates / Label */}
               <div className="flex border-b border-neutral-800 text-[8px] font-semibold">
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-200 font-bold" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-800" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-800" : ""}`}
                   >
                     {w.startShort}
                   </div>
                 ))}
               </div>
 
-              {/* End Dates */}
+              {/* End Dates / Label */}
               <div className="flex text-[8px] font-semibold">
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-200 font-bold" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-800" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-800" : ""}`}
                   >
                     {w.endShort}
                   </div>
@@ -256,7 +253,7 @@ export function DetailedSCurve({
               </div>
             </div>
 
-            {/* Far Right: Ket / Skala % */}
+            {/* Far Right: Skala % */}
             <div
               style={{ width: COL_SCALE }}
               className="flex shrink-0 flex-col items-center justify-center p-0.5 text-center text-[9px] leading-tight"
@@ -266,16 +263,16 @@ export function DetailedSCurve({
             </div>
           </div>
 
-          {/* Matrix Body (A–J) + Overlaid Kurva-S + Right Scale */}
+          {/* Matrix Body + Overlaid Kurva-S + Right Scale */}
           <div className="flex border-b border-neutral-800">
-            {/* Left Columns (A–J) */}
+            {/* Left Columns */}
             <div style={{ width: LEFT_COLS_WIDTH }} className="shrink-0">
-              {RODAMAS_WORK_ITEMS.map((item, rowIdx) => (
+              {config.workItems.map((item, rowIdx) => (
                 <div
                   key={item.code}
-                  style={{ height: ROW_HEIGHT }}
+                  style={{ height: rowHeight }}
                   className={`flex ${
-                    rowIdx < RODAMAS_WORK_ITEMS.length - 1
+                    rowIdx < config.workItems.length - 1
                       ? "border-b border-neutral-300"
                       : ""
                   }`}
@@ -309,18 +306,17 @@ export function DetailedSCurve({
               ))}
             </div>
 
-            {/* Right 14-Week Schedule Matrix with Kurva-S SVG Overlay */}
+            {/* Right Schedule Matrix with Kurva-S SVG Overlay */}
             <div
-              style={{ width: WEEKS_AREA_WIDTH, height: MATRIX_HEIGHT }}
+              style={{ width: weeksAreaWidth, height: matrixHeight }}
               className="relative shrink-0 overflow-visible border-r border-neutral-800"
             >
-              {/* Underlying Grid Cells */}
-              {RODAMAS_WORK_ITEMS.map((item, rowIdx) => (
+              {config.workItems.map((item, rowIdx) => (
                 <div
                   key={item.code}
-                  style={{ height: ROW_HEIGHT }}
+                  style={{ height: rowHeight }}
                   className={`flex ${
-                    rowIdx < RODAMAS_WORK_ITEMS.length - 1
+                    rowIdx < config.workItems.length - 1
                       ? "border-b border-neutral-300"
                       : ""
                   }`}
@@ -330,7 +326,7 @@ export function DetailedSCurve({
                     return (
                       <div
                         key={w.weekNumber}
-                        style={{ width: COL_WEEK }}
+                        style={{ width: colWeek }}
                         className={`tabular-nums flex shrink-0 items-center justify-center text-[9.5px] font-medium ${
                           cellWeight !== undefined
                             ? "bg-[#ffff00] text-neutral-950"
@@ -338,7 +334,7 @@ export function DetailedSCurve({
                               ? "bg-amber-50/70"
                               : ""
                         } ${
-                          colIdx < WEEK_COUNT - 1
+                          colIdx < weekCount - 1
                             ? "border-r border-neutral-300"
                             : ""
                         }`}
@@ -350,7 +346,7 @@ export function DetailedSCurve({
                 </div>
               ))}
 
-              {/* Subtle horizontal 25% / 50% / 75% reference guide lines */}
+              {/* Subtle horizontal 25% / 50% / 75% reference lines */}
               {[25, 50, 75].map((pct) => (
                 <div
                   key={pct}
@@ -361,12 +357,11 @@ export function DetailedSCurve({
 
               {/* Overlaid Kurva-S Lines */}
               <svg
-                viewBox="0 0 1400 100"
+                viewBox={`0 0 ${viewBoxWidth} 100`}
                 preserveAspectRatio="none"
                 className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
                 aria-hidden="true"
               >
-                {/* Rencana: Garis Hitam Putus-putus */}
                 <polyline
                   fill="none"
                   stroke="#0f172a"
@@ -375,8 +370,6 @@ export function DetailedSCurve({
                   vectorEffect="non-scaling-stroke"
                   points={planPolyline}
                 />
-
-                {/* Progress Berjalan / Realisasi: Garis Merah Solid */}
                 {actualPoints.length >= 2 && (
                   <polyline
                     fill="none"
@@ -395,7 +388,7 @@ export function DetailedSCurve({
                 <div
                   key={`plan-dot-${pt.week}`}
                   style={{
-                    left: `${(pt.week / WEEK_COUNT) * 100}%`,
+                    left: `${(pt.week / weekCount) * 100}%`,
                     bottom: `${Math.min(100, Math.max(0, pt.value))}%`,
                   }}
                   title={`Rencana Minggu ${pt.week}: ${fmtId(pt.value)}%`}
@@ -408,7 +401,7 @@ export function DetailedSCurve({
                 <div
                   key={`act-dot-${pt.week}`}
                   style={{
-                    left: `${(pt.week / WEEK_COUNT) * 100}%`,
+                    left: `${(pt.week / weekCount) * 100}%`,
                     bottom: `${Math.min(100, Math.max(0, pt.value))}%`,
                   }}
                   className="pointer-events-none absolute z-10"
@@ -427,17 +420,15 @@ export function DetailedSCurve({
               ))}
             </div>
 
-            {/* Right Y-Axis Scale Column (0%–100%) */}
+            {/* Right Y-Axis Scale Column */}
             <div
-              style={{ width: COL_SCALE, height: MATRIX_HEIGHT }}
+              style={{ width: COL_SCALE, height: matrixHeight }}
               className="relative shrink-0 bg-neutral-50/60 text-[8.5px] font-semibold text-neutral-500"
             >
               {[100, 75, 50, 25, 0].map((pct) => (
                 <span
                   key={pct}
-                  style={{
-                    bottom: `${pct}%`,
-                  }}
+                  style={{ bottom: `${pct}%` }}
                   className={`tabular-nums absolute right-1.5 leading-none ${
                     pct === 100
                       ? "translate-y-full pt-0.5"
@@ -464,7 +455,7 @@ export function DetailedSCurve({
               style={{ width: COL_COST }}
               className="tabular-nums shrink-0 border-r border-neutral-800 px-1 py-1 text-right text-[9.5px]"
             >
-              {fmtId(RODAMAS_TOTAL_COST)}
+              {fmtId(config.totalCost)}
             </div>
             <div
               style={{ width: COL_WEIGHT }}
@@ -473,7 +464,7 @@ export function DetailedSCurve({
               100,00
             </div>
             <div
-              style={{ width: WEEKS_AREA_WIDTH }}
+              style={{ width: weeksAreaWidth }}
               className="shrink-0 border-r border-neutral-800"
             />
             <div style={{ width: COL_SCALE }} className="shrink-0" />
@@ -499,17 +490,17 @@ export function DetailedSCurve({
               </div>
             </div>
             <div
-              style={{ width: WEEKS_AREA_WIDTH }}
+              style={{ width: weeksAreaWidth }}
               className="shrink-0 border-r border-neutral-800 text-[9px]"
             >
               <div className="flex border-b border-neutral-300">
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`tabular-nums shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-50/80" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-300" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-300" : ""}`}
                   >
                     {fmtId(w.weeklyTarget)}
                   </div>
@@ -519,10 +510,10 @@ export function DetailedSCurve({
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`tabular-nums shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-50/80 font-bold" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-300" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-300" : ""}`}
                   >
                     {fmtId(w.cumTarget)}
                   </div>
@@ -537,7 +528,7 @@ export function DetailedSCurve({
             </div>
           </div>
 
-          {/* REALISASI Rows */}
+          {/* CAPAIAN Rows */}
           <div className="flex border-b border-neutral-300">
             <div
               style={{ width: 92 }}
@@ -557,17 +548,17 @@ export function DetailedSCurve({
               </div>
             </div>
             <div
-              style={{ width: WEEKS_AREA_WIDTH }}
+              style={{ width: weeksAreaWidth }}
               className="shrink-0 border-r border-neutral-800 text-[9px]"
             >
               <div className="flex border-b border-neutral-300">
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`tabular-nums shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-50/80" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-300" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-300" : ""}`}
                   >
                     {w.weeklyActual !== null ? fmtId(w.weeklyActual) : ""}
                   </div>
@@ -577,10 +568,10 @@ export function DetailedSCurve({
                 {weekStats.map((w, idx) => (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`tabular-nums shrink-0 py-0.5 text-center ${
                       w.isSelected ? "bg-amber-50/80" : ""
-                    } ${idx < WEEK_COUNT - 1 ? "border-r border-neutral-300" : ""}`}
+                    } ${idx < weekCount - 1 ? "border-r border-neutral-300" : ""}`}
                   >
                     {w.cumActual !== null ? fmtId(w.cumActual) : ""}
                   </div>
@@ -604,7 +595,7 @@ export function DetailedSCurve({
               DEVIASI ( + / - )
             </div>
             <div
-              style={{ width: WEEKS_AREA_WIDTH }}
+              style={{ width: weeksAreaWidth }}
               className="flex shrink-0 border-r border-neutral-800 text-[9px]"
             >
               {weekStats.map((w, idx) => {
@@ -612,7 +603,7 @@ export function DetailedSCurve({
                 return (
                   <div
                     key={w.weekNumber}
-                    style={{ width: COL_WEEK }}
+                    style={{ width: colWeek }}
                     className={`tabular-nums shrink-0 py-1 text-center font-semibold ${
                       w.deviation === null
                         ? ""
@@ -620,7 +611,7 @@ export function DetailedSCurve({
                           ? "text-emerald-700"
                           : "text-red-600"
                     } ${w.isSelected ? "bg-amber-50/80" : ""} ${
-                      idx < WEEK_COUNT - 1 ? "border-r border-neutral-300" : ""
+                      idx < weekCount - 1 ? "border-r border-neutral-300" : ""
                     }`}
                   >
                     {w.deviation !== null
@@ -636,7 +627,7 @@ export function DetailedSCurve({
       </div>
 
       <p className="text-[11px] text-neutral-400">
-        Pada HP/layar kecil, geser tabel ke kanan ↔ untuk melihat seluruh Minggu 1–14.
+        Pada HP/layar kecil, geser tabel ke kanan ↔ untuk melihat seluruh Minggu 1–{weekCount}.
       </p>
     </div>
   );

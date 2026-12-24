@@ -13,11 +13,9 @@ import {
 import { extractWeekNumber } from "@/lib/apps-script";
 import { formatDateID, formatDeviation, formatPercent } from "@/lib/format";
 import {
-  RODAMAS_BASELINE_SCHEDULE,
-  RODAMAS_M5_CATEGORY_ACTUALS,
+  getProjectScheduleConfig,
   getScheduledWorkForWeek,
-  isRodamasProject,
-} from "@/lib/rodamas-schedule";
+} from "@/lib/project-schedules";
 import type { WeekPhoto, WeekSummary, WeeklyReport } from "@/types/project";
 
 interface ProjectOverviewProps {
@@ -41,7 +39,7 @@ export function ProjectOverview({
   onGoToInput,
   onGoToSchedule,
 }: ProjectOverviewProps) {
-  const hasBaseline = isRodamasProject(projectName);
+  const scheduleConfig = getProjectScheduleConfig(projectName);
   const weekNum = extractWeekNumber(selectedWeek.name);
   const hasWeekNum = weekNum !== Number.MAX_SAFE_INTEGER;
   const [expandNote, setExpandNote] = useState(false);
@@ -54,22 +52,36 @@ export function ProjectOverview({
   const catatan = (currentReport?.catatan ?? "").trim();
   const isLongNote = catatan.length > 220;
 
-  const totalScheduleWeeks = hasBaseline ? RODAMAS_BASELINE_SCHEDULE.length : weeks.length;
+  const totalScheduleWeeks = scheduleConfig
+    ? scheduleConfig.baseline.length
+    : weeks.length;
   const remainingWeeks =
-    hasBaseline && hasWeekNum ? Math.max(0, totalScheduleWeeks - weekNum) : null;
+    scheduleConfig && hasWeekNum
+      ? Math.max(0, totalScheduleWeeks - weekNum)
+      : null;
 
   const currentWeekPlan = useMemo(
-    () => (hasBaseline && hasWeekNum ? getScheduledWorkForWeek(weekNum) : []),
-    [hasBaseline, hasWeekNum, weekNum]
+    () =>
+      scheduleConfig && hasWeekNum
+        ? getScheduledWorkForWeek(scheduleConfig, weekNum)
+        : [],
+    [scheduleConfig, hasWeekNum, weekNum]
   );
 
-  const nextWeekNum = hasBaseline && hasWeekNum && weekNum < 14 ? weekNum + 1 : null;
-  const nextWeekMeta = nextWeekNum
-    ? RODAMAS_BASELINE_SCHEDULE.find((b) => b.weekNumber === nextWeekNum) ?? null
-    : null;
+  const nextWeekNum =
+    scheduleConfig && hasWeekNum && weekNum < scheduleConfig.baseline.length
+      ? weekNum + 1
+      : null;
+  const nextWeekMeta =
+    scheduleConfig && nextWeekNum
+      ? scheduleConfig.baseline.find((b) => b.weekNumber === nextWeekNum) ?? null
+      : null;
   const nextWeekPlan = useMemo(
-    () => (nextWeekNum ? getScheduledWorkForWeek(nextWeekNum) : []),
-    [nextWeekNum]
+    () =>
+      scheduleConfig && nextWeekNum
+        ? getScheduledWorkForWeek(scheduleConfig, nextWeekNum)
+        : [],
+    [scheduleConfig, nextWeekNum]
   );
 
   return (
@@ -82,15 +94,15 @@ export function ProjectOverview({
             <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
               <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2.5 py-0.5 font-semibold text-white">
                 {selectedWeek.name}
-                {hasBaseline ? ` / ${totalScheduleWeeks}` : ""}
+                {scheduleConfig ? ` / ${totalScheduleWeeks}` : ""}
               </span>
               {dateLabel && (
                 <span className="font-medium text-neutral-600">{dateLabel}</span>
               )}
-              {remainingWeeks !== null && (
+              {scheduleConfig && remainingWeeks !== null && (
                 <span className="inline-flex items-center gap-1 text-neutral-400">
                   <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-                  Sisa {remainingWeeks} minggu · 16 Feb 2027
+                  Sisa {remainingWeeks} minggu · {scheduleConfig.finishLabel}
                 </span>
               )}
             </div>
@@ -150,7 +162,7 @@ export function ProjectOverview({
               </span>
             </div>
 
-            {/* Dual Progress Bar: Capaian (red) over Target marker */}
+            {/* Dual Progress Bar */}
             <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-neutral-100">
               <div
                 className="h-full rounded-full bg-red-600 transition-all duration-500"
@@ -166,7 +178,7 @@ export function ProjectOverview({
             </div>
           </div>
 
-          {/* Right: Two-thumb friendly Quick Action Buttons */}
+          {/* Right: Quick Action Buttons */}
           <div className="grid shrink-0 grid-cols-2 gap-2 lg:w-40 lg:grid-cols-1">
             <button
               type="button"
@@ -187,7 +199,7 @@ export function ProjectOverview({
           </div>
         </div>
 
-        {/* Readable Note with expand toggle on long text */}
+        {/* Readable Note */}
         {catatan && (
           <div className="mt-4 border-t border-neutral-100 pt-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
@@ -213,18 +225,17 @@ export function ProjectOverview({
         )}
       </section>
 
-      {/* Rodamas Specific: Work Package Progress (A-J) & This/Next Week Focus */}
-      {hasBaseline && (
+      {/* Work Package Progress & This/Next Week Focus */}
+      {scheduleConfig && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left: Progres per Pekerjaan */}
           <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-5 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-semibold text-neutral-900">
-                  Capaian per Pekerjaan
+                  {scheduleConfig.categoryTitle}
                 </h2>
                 <p className="text-[11px] text-neutral-400">
-                  Sumber: Laporan Minggu 5 PDF (total capaian 31,91%)
+                  {scheduleConfig.categorySubtitle}
                 </p>
               </div>
               <button
@@ -232,13 +243,16 @@ export function ProjectOverview({
                 onClick={onGoToSchedule}
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950"
               >
-                <span>Jadwal A–J</span>
+                <span>
+                  Jadwal A–
+                  {scheduleConfig.workItems[scheduleConfig.workItems.length - 1]?.code}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
 
             <div className="mt-4 space-y-3">
-              {RODAMAS_M5_CATEGORY_ACTUALS.map((cat) => {
+              {scheduleConfig.categoryProgress.map((cat) => {
                 const done = cat.completionPercent >= 100;
                 const running = cat.completionPercent > 0 && cat.completionPercent < 100;
 
@@ -294,7 +308,6 @@ export function ProjectOverview({
             </div>
           </section>
 
-          {/* Right: Target Minggu Ini vs Minggu Depan (Sidak Guide) */}
           <section className="flex flex-col gap-4 lg:col-span-5">
             <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-5">
               <div className="flex items-center justify-between gap-2">
