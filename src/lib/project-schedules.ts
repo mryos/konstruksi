@@ -17,6 +17,8 @@ export interface ScheduleWorkItem {
   weight: number | null;
   /** Peta nomor minggu (1–N) -> bobot mingguan (%) */
   schedule: Record<number, number>;
+  /** Menandai baris header grup (A, B, C, D) pada tabel rinci */
+  isGroup?: boolean;
 }
 
 export interface ScheduleMonthGroup {
@@ -37,12 +39,28 @@ export interface ProjectScheduleConfig {
   fullName: string;
   totalCost: number;
   finishLabel: string;
+  weightDecimals?: number;
   monthGroups: ScheduleMonthGroup[];
   baseline: ScheduleBaselinePoint[];
+  /** Baris kategori utama (dipakai untuk Ringkasan / Fokus Sidak) */
   workItems: ScheduleWorkItem[];
+  /** Baris lengkap per sub-item untuk tabel Rinci (opsional) */
+  detailedRows?: ScheduleWorkItem[];
   categoryTitle: string;
   categorySubtitle: string;
   categoryProgress: ProjectCategoryProgress[];
+}
+
+function spreadEvenly(
+  startWeek: number,
+  endWeek: number,
+  value: number
+): Record<number, number> {
+  const map: Record<number, number> = {};
+  for (let w = startWeek; w <= endWeek; w += 1) {
+    map[w] = value;
+  }
+  return map;
 }
 
 export const RODAMAS_SCHEDULE_CONFIG: ProjectScheduleConfig = {
@@ -50,6 +68,7 @@ export const RODAMAS_SCHEDULE_CONFIG: ProjectScheduleConfig = {
   fullName: "Perbaikan Kantor Roda Mas",
   totalCost: 392245437.96,
   finishLabel: "16 Feb 2027",
+  weightDecimals: 2,
   monthGroups: [
     { label: "NOVEMBER", colSpan: 2 },
     { label: "DESEMBER", colSpan: 4 },
@@ -104,6 +123,7 @@ export const PENDOPO_SCHEDULE_CONFIG: ProjectScheduleConfig = {
   fullName: "Pendopo Ki Ageng Pemanahan — Ethos Purwokerto",
   totalCost: 1151040340.0,
   finishLabel: "Feb 2027 (W12)",
+  weightDecimals: 3,
   monthGroups: [
     { label: "DESEMBER", colSpan: 4 },
     { label: "JANUARI", colSpan: 4 },
@@ -128,30 +148,78 @@ export const PENDOPO_SCHEDULE_CONFIG: ProjectScheduleConfig = {
       code: "A",
       name: "Pekerjaan Persiapan",
       cost: 14000000.0,
-      weight: 1.22,
-      schedule: { 1: 0.66, 2: 0.05, 3: 0.05, 4: 0.05, 5: 0.05, 6: 0.05, 7: 0.05, 8: 0.05, 9: 0.05, 10: 0.05, 11: 0.05, 12: 0.05 },
+      weight: 1.216,
+      schedule: { 1: 0.658, 2: 0.05, 3: 0.05, 4: 0.05, 5: 0.05, 6: 0.05, 7: 0.05, 8: 0.05, 9: 0.05, 10: 0.05, 11: 0.05, 12: 0.05 },
     },
     {
       code: "B",
       name: "Pekerjaan Pondasi",
       cost: 96465340.0,
-      weight: 8.38,
-      schedule: { 1: 0.19, 2: 0.46, 3: 0.81, 4: 0.45, 5: 0.75, 6: 2.36, 7: 3.37 },
+      weight: 8.381,
+      schedule: { 1: 0.187, 2: 0.457, 3: 0.811, 4: 1.08, 5: 1.378, 6: 1.1, 7: 3.368 },
     },
     {
       code: "C",
       name: "Pekerjaan Kayu & Atap",
       cost: 964575000.0,
       weight: 83.8,
-      schedule: { 1: 10.48, 2: 10.48, 3: 10.48, 4: 10.48, 5: 10.48, 6: 10.48, 7: 10.48, 8: 10.48 },
+      schedule: spreadEvenly(1, 8, 10.475),
     },
     {
       code: "D",
       name: "Upah Pekerja (Install & Finishing)",
       cost: 76000000.0,
-      weight: 6.6,
-      schedule: { 9: 1.65, 10: 1.65, 11: 1.65, 12: 1.65 },
+      weight: 6.603,
+      schedule: spreadEvenly(9, 12, 1.651),
     },
+  ],
+  // 37 sub-item lengkap persis halaman 1 PDF Time Schedule & Kurva-S Pendopo
+  detailedRows: [
+    { code: "A", name: "PEKERJAAN PERSIAPAN", cost: 14000000.0, weight: 1.216, schedule: {}, isGroup: true },
+    { code: "1", name: "Management Proyek", cost: 5000000.0, weight: 0.434, schedule: spreadEvenly(1, 12, 0.036) },
+    { code: "2", name: "Pengukuran dan dokumentasi", cost: 2000000.0, weight: 0.174, schedule: { 1: 0.174 } },
+    { code: "3", name: "Mob-demob", cost: 1500000.0, weight: 0.13, schedule: { 1: 0.13 } },
+    { code: "4", name: "Peralatan kerja, Direksi keet & Gudang", cost: 3500000.0, weight: 0.304, schedule: { 1: 0.304 } },
+    { code: "5", name: "Kebersihan selama pekerjaan berlangsung", cost: 2000000.0, weight: 0.174, schedule: spreadEvenly(1, 12, 0.014) },
+
+    { code: "B", name: "PEKERJAAN PONDASI", cost: 96465340.0, weight: 8.381, schedule: {}, isGroup: true },
+    { code: "1", name: "Galian Pondasi", cost: 2150400.0, weight: 0.187, schedule: { 1: 0.187 } },
+    { code: "2", name: "Uruk Pasir 10 cm", cost: 288000.0, weight: 0.025, schedule: { 2: 0.025 } },
+    { code: "3", name: "Lantai Kerja 5 cm", cost: 1267200.0, weight: 0.11, schedule: { 2: 0.11 } },
+    { code: "4", name: "Uruk tanah kembali", cost: 1347840.0, weight: 0.117, schedule: { 5: 0.117 } },
+    { code: "5a", name: "Footplat 120×120×30 — Pembesian", cost: 3710320.0, weight: 0.322, schedule: { 2: 0.322 } },
+    { code: "5b", name: "Footplat 120×120×30 — Cor Beton", cost: 6048000.0, weight: 0.525, schedule: { 3: 0.525 } },
+    { code: "6a", name: "Kolom Pedestal 25×25 — Pembesian", cost: 3289280.0, weight: 0.286, schedule: { 3: 0.286 } },
+    { code: "6b", name: "Kolom Pedestal 25×25 — Cor Beton", cost: 1137500.0, weight: 0.099, schedule: { 4: 0.099 } },
+    { code: "7a", name: "Sloof 20×40 — Pembesian", cost: 14576800.0, weight: 1.266, schedule: { 4: 0.633, 5: 0.633 } },
+    { code: "7b", name: "Sloof 20×40 — Cor Beton", cost: 7227500.0, weight: 0.628, schedule: { 5: 0.628 } },
+    { code: "8", name: "Hook Anchor M16 50 cm", cost: 4000000.0, weight: 0.348, schedule: { 4: 0.348 } },
+    { code: "9", name: "Uruk tanah leveling lantai", cost: 7457500.0, weight: 0.648, schedule: { 6: 0.648 } },
+    { code: "10", name: "Screed Lantai", cost: 31625000.0, weight: 2.748, schedule: { 7: 2.748 } },
+    { code: "11", name: "Screed Trap Tangga", cost: 7140000.0, weight: 0.62, schedule: { 7: 0.62 } },
+    { code: "12", name: "Jacketing soko Plat 10 mm", cost: 5200000.0, weight: 0.452, schedule: { 6: 0.452 } },
+
+    { code: "C", name: "PEKERJAAN KAYU & ATAP", cost: 964575000.0, weight: 83.8, schedule: {}, isGroup: true },
+    { code: "1", name: "Soko Kayu Jati 25×25×400", cost: 200000000.0, weight: 17.376, schedule: spreadEvenly(1, 8, 2.172) },
+    { code: "2", name: "Sunduk Kisi-Kisi Jati 8/14 & 6/12 (5 m)", cost: 75600000.0, weight: 6.568, schedule: spreadEvenly(1, 8, 0.821) },
+    { code: "3", name: "Sunduk Kisi-Kisi Jati 8/14 & 6/12 (6 m)", cost: 30240000.0, weight: 2.627, schedule: spreadEvenly(1, 8, 0.328) },
+    { code: "4", name: "Balok Murplat kayu jati 8/14", cost: 21000000.0, weight: 1.824, schedule: spreadEvenly(1, 8, 0.228) },
+    { code: "5", name: "Kuda-Kuda Kayu jati 8/14", cost: 93550000.0, weight: 8.127, schedule: spreadEvenly(1, 8, 1.016) },
+    { code: "6", name: "1/2 Kuda-Kuda Kayu jati 8/14", cost: 19960000.0, weight: 1.734, schedule: spreadEvenly(1, 8, 0.217) },
+    { code: "7", name: "1/2 Kuda-Kuda Jurai Kayu jati 8/14", cost: 48000000.0, weight: 4.17, schedule: spreadEvenly(1, 8, 0.521) },
+    { code: "8", name: "Balok silang kait angin 6/12", cost: 11200000.0, weight: 0.973, schedule: spreadEvenly(1, 8, 0.122) },
+    { code: "9", name: "Konsol 6/12", cost: 43000000.0, weight: 3.736, schedule: spreadEvenly(1, 8, 0.467) },
+    { code: "10", name: "Nok 6/12", cost: 3325000.0, weight: 0.289, schedule: spreadEvenly(1, 8, 0.036) },
+    { code: "11", name: "Gording 6/12", cost: 61250000.0, weight: 5.321, schedule: spreadEvenly(1, 8, 0.665) },
+    { code: "12", name: "Papan Ruiter 2/20", cost: 2850000.0, weight: 0.248, schedule: spreadEvenly(1, 8, 0.031) },
+    { code: "13", name: "Usuk 5/7", cost: 103600000.0, weight: 9.001, schedule: spreadEvenly(1, 8, 1.125) },
+    { code: "14", name: "Reng 3/5", cost: 126000000.0, weight: 10.947, schedule: spreadEvenly(1, 8, 1.368) },
+    { code: "15", name: "Lambersering", cost: 39000000.0, weight: 3.388, schedule: spreadEvenly(1, 8, 0.424) },
+    { code: "16", name: "Lisplank", cost: 21000000.0, weight: 1.824, schedule: spreadEvenly(1, 8, 0.228) },
+    { code: "17", name: "Atap Sirap", cost: 65000000.0, weight: 5.647, schedule: spreadEvenly(1, 8, 0.706) },
+
+    { code: "D", name: "UPAH PEKERJA", cost: 76000000.0, weight: 6.603, schedule: {}, isGroup: true },
+    { code: "1", name: "Pekj Install konstruksi kayu include finishing", cost: 76000000.0, weight: 6.603, schedule: spreadEvenly(9, 12, 1.651) },
   ],
   categoryTitle: "Porsi & Target Pekerjaan (s.d. W2)",
   categorySubtitle: "Rincian PDF tidak mencetak capaian per item; bar menampilkan rencana s.d. W2 (total capaian W2: 21,85%)",
@@ -159,7 +227,7 @@ export const PENDOPO_SCHEDULE_CONFIG: ProjectScheduleConfig = {
     {
       code: "A",
       name: "Pekerjaan Persiapan",
-      weight: 1.22,
+      weight: 1.216,
       completionPercent: 58,
       detail: "Pengukuran, mob-demob, direksi keet & gudang di W1; manajemen & kebersihan berjalan W1–W12.",
     },
@@ -173,14 +241,14 @@ export const PENDOPO_SCHEDULE_CONFIG: ProjectScheduleConfig = {
     {
       code: "B",
       name: "Pekerjaan Pondasi",
-      weight: 8.38,
+      weight: 8.381,
       completionPercent: 8,
       detail: "Dokumentasi PDF: galian & pembesian. W2: uruk pasir, lantai kerja & pembesian footplat; W3: cor footplat & pedestal.",
     },
     {
       code: "D",
       name: "Upah Pekerja (Install & Finishing)",
-      weight: 6.6,
+      weight: 6.603,
       completionPercent: 0,
       detail: "Sesuai jadwal mulai W9–W12 (Februari 2027).",
     },

@@ -24,11 +24,11 @@ function fmtCost(value: number | null): string {
   return fmtId(value, 2);
 }
 
-const COL_NO = 24;
-const COL_NAME = 178;
+const COL_NO = 26;
+const COL_NAME = 200;
 const COL_COST = 96;
-const COL_WEIGHT = 44;
-const LEFT_COLS_WIDTH = COL_NO + COL_NAME + COL_COST + COL_WEIGHT; // 342px
+const COL_WEIGHT = 48;
+const LEFT_COLS_WIDTH = COL_NO + COL_NAME + COL_COST + COL_WEIGHT; // 370px
 const COL_SCALE = 42;
 
 export function DetailedSCurve({
@@ -37,12 +37,14 @@ export function DetailedSCurve({
   selectedWeekId,
   activeReport,
 }: DetailedSCurveProps) {
+  const rowsToRender = config.detailedRows ?? config.workItems;
+  const weightDecimals = config.weightDecimals ?? 2;
   const weekCount = config.baseline.length;
-  const colWeek = weekCount <= 12 ? 54 : 46;
+  const colWeek = weekCount <= 12 ? 56 : 46;
   const weeksAreaWidth = colWeek * weekCount;
   const totalTableWidth = LEFT_COLS_WIDTH + weeksAreaWidth + COL_SCALE;
-  const rowHeight = config.workItems.length <= 5 ? 46 : 28;
-  const matrixHeight = rowHeight * config.workItems.length;
+  const rowHeight = rowsToRender.length > 20 ? 23 : 28;
+  const matrixHeight = rowHeight * rowsToRender.length;
   const viewBoxWidth = weekCount * 100;
 
   const weekStats = useMemo(() => {
@@ -267,40 +269,52 @@ export function DetailedSCurve({
           <div className="flex border-b border-neutral-800">
             {/* Left Columns */}
             <div style={{ width: LEFT_COLS_WIDTH }} className="shrink-0">
-              {config.workItems.map((item, rowIdx) => (
+              {rowsToRender.map((item, rowIdx) => (
                 <div
-                  key={item.code}
+                  key={`${item.code}-${item.name}-${rowIdx}`}
                   style={{ height: rowHeight }}
                   className={`flex ${
-                    rowIdx < config.workItems.length - 1
-                      ? "border-b border-neutral-300"
+                    item.isGroup ? "bg-neutral-100 font-bold text-neutral-950" : "bg-white"
+                  } ${
+                    rowIdx < rowsToRender.length - 1
+                      ? item.isGroup
+                        ? "border-b border-neutral-400"
+                        : "border-b border-neutral-200"
                       : ""
                   }`}
                 >
                   <div
                     style={{ width: COL_NO }}
-                    className="flex shrink-0 items-center justify-center border-r border-neutral-800 font-semibold"
+                    className={`flex shrink-0 items-center justify-center border-r border-neutral-800 text-[9px] ${
+                      item.isGroup ? "font-extrabold" : "font-medium text-neutral-600"
+                    }`}
                   >
                     {item.code}
                   </div>
                   <div
                     style={{ width: COL_NAME }}
-                    className="flex shrink-0 items-center border-r border-neutral-800 px-1.5 text-[9.5px] leading-tight font-medium"
+                    className={`flex shrink-0 items-center truncate border-r border-neutral-800 px-1.5 text-[9px] leading-tight ${
+                      item.isGroup ? "font-bold tracking-wide" : "font-medium"
+                    }`}
                     title={item.name}
                   >
                     {item.name}
                   </div>
                   <div
                     style={{ width: COL_COST }}
-                    className="tabular-nums flex shrink-0 items-center justify-end border-r border-neutral-800 px-1 text-[9.5px] font-medium"
+                    className={`tabular-nums flex shrink-0 items-center justify-end border-r border-neutral-800 px-1 text-[9px] ${
+                      item.isGroup ? "font-bold" : "font-medium"
+                    }`}
                   >
                     {fmtCost(item.cost)}
                   </div>
                   <div
                     style={{ width: COL_WEIGHT }}
-                    className="tabular-nums flex shrink-0 items-center justify-end border-r border-neutral-800 px-1 text-[9.5px] font-semibold"
+                    className={`tabular-nums flex shrink-0 items-center justify-end border-r border-neutral-800 px-1 text-[9px] ${
+                      item.isGroup ? "font-bold" : "font-semibold"
+                    }`}
                   >
-                    {item.weight !== null ? fmtId(item.weight) : ""}
+                    {item.weight !== null ? fmtId(item.weight, weightDecimals) : ""}
                   </div>
                 </div>
               ))}
@@ -311,13 +325,15 @@ export function DetailedSCurve({
               style={{ width: weeksAreaWidth, height: matrixHeight }}
               className="relative shrink-0 overflow-visible border-r border-neutral-800"
             >
-              {config.workItems.map((item, rowIdx) => (
+              {rowsToRender.map((item, rowIdx) => (
                 <div
-                  key={item.code}
+                  key={`${item.code}-${item.name}-${rowIdx}`}
                   style={{ height: rowHeight }}
-                  className={`flex ${
-                    rowIdx < config.workItems.length - 1
-                      ? "border-b border-neutral-300"
+                  className={`flex ${item.isGroup ? "bg-neutral-100/90" : ""} ${
+                    rowIdx < rowsToRender.length - 1
+                      ? item.isGroup
+                        ? "border-b border-neutral-400"
+                        : "border-b border-neutral-200"
                       : ""
                   }`}
                 >
@@ -327,19 +343,19 @@ export function DetailedSCurve({
                       <div
                         key={w.weekNumber}
                         style={{ width: colWeek }}
-                        className={`tabular-nums flex shrink-0 items-center justify-center text-[9.5px] font-medium ${
+                        className={`tabular-nums flex shrink-0 items-center justify-center text-[8.5px] font-medium ${
                           cellWeight !== undefined
                             ? "bg-[#ffff00] text-neutral-950"
-                            : w.isSelected
+                            : !item.isGroup && w.isSelected
                               ? "bg-amber-50/70"
                               : ""
                         } ${
                           colIdx < weekCount - 1
-                            ? "border-r border-neutral-300"
+                            ? "border-r border-neutral-300/80"
                             : ""
                         }`}
                       >
-                        {cellWeight !== undefined ? fmtId(cellWeight) : ""}
+                        {cellWeight !== undefined ? fmtId(cellWeight, weightDecimals) : ""}
                       </div>
                     );
                   })}
