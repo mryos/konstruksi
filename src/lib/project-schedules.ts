@@ -42,7 +42,7 @@ export interface ProjectScheduleConfig {
   weightDecimals?: number;
   monthGroups: ScheduleMonthGroup[];
   baseline: ScheduleBaselinePoint[];
-  /** Baris kategori utama (dipakai untuk Ringkasan / Fokus Sidak) */
+  /** Baris kategori utama (dipakai untuk Ringkasan / Fokus Pengecekan) */
   workItems: ScheduleWorkItem[];
   /** Baris lengkap per sub-item untuk tabel Rinci (opsional) */
   detailedRows?: ScheduleWorkItem[];

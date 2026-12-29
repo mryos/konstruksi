@@ -350,7 +350,7 @@ export function ProjectOverview({
             {nextWeekMeta && (
               <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-5">
                 <h2 className="text-sm font-semibold text-neutral-900">
-                  Fokus Sidak ({nextWeekMeta.name})
+                  Fokus Pengecekan ({nextWeekMeta.name})
                 </h2>
                 <p className="mt-0.5 text-[11px] text-neutral-400">
                   {nextWeekMeta.period} · Target{" "}
